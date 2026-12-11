@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa</title>
+<meta name="claude:search" content="A minimal Secret Santa name draw. The host draws pairs with no self-matches and no duplicates without seeing the results; each person receives a sealed code and opens only their own match. White page with slowly drifting cobalt and ice-blue gradients, editorial serif and an oversized flourished script, like a blue-ink holiday print. Also known as gift exchange, Kris Kringle, name draw.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Monsieur+La+Doulaise&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, editorial, a little wry — a blue-ink holiday print
+   IDEA: a printed art card with a care label, sealed like a letter
+   PICTURE: the working list itself, framed by drifting winter light
+   COLOUR and TYPE: white, cobalt ink #2557d6, ice blue haze; Instrument Serif + Monsieur La Doulaise (oversized) + Inter Tight
+   LAYOUT: one narrow centred column, lots of air */
+:root{color-scheme:light;--ink:#1d3f9e;--blue:#2557d6;--soft:#6f7fa8;--line:#d9e2f5;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+html{overflow-x:clip}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.sky i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:radial-gradient(circle,#b9d0ff,transparent 65%)}
+.sky i:nth-child(2){width:50vmax;height:50vmax;right:-18vmax;top:20vh;background:radial-gradient(circle,#7fa6ff,transparent 65%);animation-duration:28s;animation-delay:-8s;opacity:.4}
+.sky i:nth-child(3){width:45vmax;height:45vmax;left:10vw;bottom:-25vmax;background:radial-gradient(circle,#e3ecff,transparent 65%);animation-duration:18s;animation-delay:-4s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+.top{max-width:560px;margin:0 auto;padding:56px 24px 8px;position:relative}
+.title{position:relative;margin:0;padding-bottom:clamp(120px,40vw,200px)}
+.title h1{font:400 clamp(52px,15vw,88px)/.9 "Instrument Serif",serif;margin:0;letter-spacing:-.01em}
+.title .sc{position:absolute;left:-6px;right:0;white-space:nowrap;top:clamp(70px,22vw,120px);font:clamp(76px,23vw,140px)/.8 "Monsieur La Doulaise",cursive;color:var(--blue);opacity:.5;letter-spacing:-.02em;transform:rotate(-7deg);pointer-events:none}
+.title .sc span{display:block;padding-left:7%}
+.tabs{display:flex;gap:24px;margin-top:8px;border-bottom:1px solid var(--line)}
+.tabs button{font-size:15px;color:var(--soft);border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+</style>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top">
+  <div class="title"><h1>Secret<br>Santa</h1><span class="sc" aria-label="Merry Christmas">Merry<span>Christmas</span></span></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-draw" aria-selected="true">Draw</button>
+    <button role="tab" id="t-open" aria-selected="false">Reveal</button>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:24px 24px 64px}
+.lead{color:var(--soft);font-size:15px;margin:0 0 20px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);min-height:52px}
+.list .nm{flex:1;font-size:16px}
+.list .x{width:44px;color:var(--soft);font-size:18px}
+.add{display:flex;gap:12px;border-bottom:1px solid var(--line);min-height:56px;align-items:center}
+.add input{flex:1;border:0;background:transparent;min-height:44px;outline:0}
+.add input::placeholder{color:#a8b5d4}
+.add button{font-size:14px;color:var(--blue)}
+.cta{display:block;width:100%;margin-top:28px;background:var(--ink);color:#fff;border-radius:999px;font-weight:500;min-height:52px;transition:background .2s}
+.cta:hover{background:var(--blue)}
+.cta:disabled{opacity:.35;cursor:not-allowed}
+.care{margin-top:28px;font-size:13px;color:var(--soft);line-height:1.7}
+.care b{font-weight:600;color:var(--ink)}
+.env{width:30px;height:20px;flex:none;color:var(--blue)}
+.copy{font-size:14px;color:var(--blue);white-space:nowrap}
+.copy.done{color:var(--soft)}
+.text{color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px;margin-top:20px}
+.confirm{display:flex;gap:20px;align-items:center;margin-top:12px;font-size:14px}
+.confirm .yes{color:#c4304b}
+</style>
+<main class="wrap">
+<section id="v-draw">
+  <div id="setup">
+    <ul class="list" id="chips"></ul>
+    <form class="add" id="addf"><input id="addi" placeholder="Add a name" aria-label="Add a name"><button type="submit">Add</button></form>
+    <button class="cta" id="go">Draw names</button>
+  </div>
+  <div id="result" hidden>
+    <ul class="list" id="env"></ul>
+    <button class="text" id="redo">Start over</button>
+    <div class="confirm" id="redoc" hidden><span>Sent codes will break.</span><button class="yes" id="redoy">Redraw</button><button id="redon">Cancel</button></div>
+  </div>
+</section>
+
+<style>
+textarea{width:100%;min-height:110px;margin-top:4px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.7);resize:vertical;word-break:break-all;font-size:14px}
+.err{color:#c4304b;font-size:14px;margin:10px 0 0}
+.field{position:relative;margin-top:36px}
+.toast{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translate(-50%,6px);background:var(--ink);color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;box-shadow:0 8px 24px rgba(29,63,158,.25)}
+.toast::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.ans{text-align:center;padding:24px 0 8px}
+.ans .who{color:var(--soft);font-size:14px}
+.ans .to{font-size:28px;font-weight:500;margin:14px 0 0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both}
+.ans .sc{font:clamp(56px,16vw,88px)/1 "Monsieur La Doulaise",cursive;color:var(--blue);opacity:.5;letter-spacing:-.02em;margin-top:4px;animation:rise 1.1s .25s cubic-bezier(.2,.8,.2,1) both}
+.ans .star{width:28px;height:28px;color:var(--blue);animation:spin 6s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<section id="v-open" hidden>
+  <div id="ask">
+    <div class="field"><div class="toast" id="toast" role="status">Paste your code here</div><textarea id="code" placeholder="SANTA-…" aria-label="Your code"></textarea></div>
+    <p class="err" id="err" hidden></p>
+    <button class="cta" id="openb">Reveal</button>
+  </div>
+  <div id="ans" class="ans" hidden>
+    <svg class="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/></svg>
+    <div class="who" id="who"></div>
+    <div class="to" id="to"></div>
+    <div class="sc">Happy Holidays</div>
+    <button class="text" id="hide">Hide</button>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const PAGE_URL = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : "https://claude.ai/artifact/AxhtahcigmXWZvzc3sfbDg";
+const DEF = ["강민주","김해인","홍라희","주서윤","박세진","장한별","김은서"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
+const ENV = '<svg class="env" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x=".6" y=".6" width="28.8" height="18.8" rx="1.5"/><path d="M.8 1 15 11.5 29.2 1"/></svg>';
+
+let names = store.get("ss-names") || DEF.slice();
+let sealed = store.get("ss-sealed"); // codes only — targets are never stored in readable form
+
+const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+const rnd = n => { const a = new Uint32Array(1); const lim = Math.floor(4294967296 / n) * n; let x; do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim); return x % n; };
+
+function derange(n){
+  const p = [...Array(n).keys()];
+  for(;;){
+    for(let i=n-1;i>0;i--){ const j=rnd(i+1); [p[i],p[j]]=[p[j],p[i]]; }
+    if(p.every((v,i)=>v!==i)) return p;
+  }
+}
+async function seal(giver, target){
+  const key = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv}, k, new TextEncoder().encode(giver+"\n"+target)));
+  const all = new Uint8Array(28 + ct.length); all.set(key); all.set(iv,16); all.set(ct,28);
+  return "SANTA-" + b64(all);
+}
+async function unseal(code){
+  const all = unb64(code.trim().replace(/^SANTA-/,"").replace(/\s+/g,""));
+  const k = await crypto.subtle.importKey("raw", all.slice(0,16), "AES-GCM", false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM",iv:all.slice(16,28)}, k, all.slice(28));
+  const [g,t] = new TextDecoder().decode(pt).split("\n"); return {g,t};
+}
+
+function renderChips(){
+  $("chips").innerHTML = names.map((n,i)=>`<li><span class="nm">${esc(n)}</span><button class="x" data-i="${i}" aria-label="Remove ${esc(n)}">×</button></li>`).join("");
+  $("go").disabled = names.length < 3;
+  $("go").textContent = names.length < 3 ? "Add at least 3 names" : "Draw names";
+}
+function renderEnv(){
+  $("env").innerHTML = sealed.map((s,i)=>`<li>${ENV}<span class="nm">${esc(s.g)}</span><button class="copy${s.copied?" done":""}" data-c="${i}">${s.copied?"Copied ✓":"Copy code"}</button></li>`).join("");
+}
+function showDraw(){
+  $("setup").hidden = !!sealed; $("result").hidden = !sealed;
+  sealed ? renderEnv() : renderChips();
+}
+function tab(which){
+  const open = which === "open";
+  $("v-draw").hidden = open; $("v-open").hidden = !open;
+  $("t-draw").setAttribute("aria-selected", !open); $("t-open").setAttribute("aria-selected", open);
+  if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which);
+  if (open && !$("ask").hidden && !$("code").value) setTimeout(toast, 400);
+}
+
+$("chips").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if(!b) return; names.splice(+b.dataset.i,1); store.set("ss-names",names); renderChips(); });
+$("addf").addEventListener("submit", e => { e.preventDefault(); const v = $("addi").value.trim(); if(v && !names.includes(v)){ names.push(v); store.set("ss-names",names); } $("addi").value=""; renderChips(); });
+$("go").addEventListener("click", async () => {
+  $("go").disabled = true;
+  const p = derange(names.length);
+  const out = [];
+  for (let i=0;i<names.length;i++) out.push({g:names[i], code: await seal(names[i], names[p[i]]), copied:false});
+  p.fill(0);
+  sealed = out; store.set("ss-sealed", sealed); showDraw();
+});
+$("env").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-c]"); if(!b) return;
+  const s = sealed[+b.dataset.c];
+  const msg = `Secret Santa — for ${s.g} only.\n\n${s.code}\n\nReveal it here: ${PAGE_URL}#open`;
+  try { await navigator.clipboard.writeText(msg); s.copied = true; store.set("ss-sealed", sealed); renderEnv(); }
+  catch(err){ b.textContent = "Try again"; }
+});
+$("redo").addEventListener("click", () => { $("redo").hidden = true; $("redoc").hidden = false; });
+$("redon").addEventListener("click", () => { $("redo").hidden = false; $("redoc").hidden = true; });
+$("redoy").addEventListener("click", () => { sealed = null; store.del("ss-sealed"); $("redo").hidden = false; $("redoc").hidden = true; showDraw(); });
+
+let tt;
+function toast(){ const t=$("toast"); t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),3200); }
+$("code").addEventListener("input", () => $("toast").classList.remove("on"));
+$("openb").addEventListener("click", async () => {
+  $("err").hidden = true;
+  if (!$("code").value.trim()) { toast(); $("code").focus(); return; }
+  try {
+    const r = await unseal($("code").value);
+    $("who").textContent = `${r.g}, you're gifting`;
+    $("to").textContent = r.t;
+    $("ask").hidden = true; $("ans").hidden = false;
+  } catch(e){ $("err").textContent = "That code doesn't look right. Paste the whole thing."; $("err").hidden = false; }
+});
+$("hide").addEventListener("click", () => { $("ans").hidden = true; $("ask").hidden = false; $("code").value = ""; $("to").textContent = ""; });
+
+$("t-draw").addEventListener("click", () => tab("draw"));
+$("t-open").addEventListener("click", () => tab("open"));
+window.addEventListener("hashchange", () => tab(location.hash === "#open" ? "open" : "draw"));
+showDraw();
+tab(location.hash === "#open" ? "open" : "draw");
+}
+</script>
+</body>
+</html>
